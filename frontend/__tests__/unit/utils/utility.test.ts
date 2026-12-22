@@ -54,7 +54,10 @@ describe('utility tests', () => {
     const mockedFetch = fetchCsrfToken as jest.MockedFunction<typeof fetchCsrfToken>
     let resolveToken!: (value: string) => void
     mockedFetch.mockImplementationOnce(
-      () => new Promise<string>((resolve) => { resolveToken = resolve })
+      () =>
+        new Promise<string>((resolve) => {
+          resolveToken = resolve
+        })
     )
 
     const p1 = getCsrfToken()
@@ -69,9 +72,7 @@ describe('utility tests', () => {
 
   test('resets in-flight cache after fetchCsrfToken resolves', async () => {
     const mockedFetch = fetchCsrfToken as jest.MockedFunction<typeof fetchCsrfToken>
-    mockedFetch
-      .mockResolvedValueOnce('token-1')
-      .mockResolvedValueOnce('token-2')
+    mockedFetch.mockResolvedValueOnce('token-1').mockResolvedValueOnce('token-2')
 
     const t1 = await getCsrfToken()
     const t2 = await getCsrfToken()
