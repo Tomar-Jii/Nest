@@ -48,6 +48,8 @@ export type IndexedObject = {
   [key: string]: unknown
 }
 
+let csrfTokenPromise: Promise<string> | null = null
+
 export const getCsrfToken = async (): Promise<string> => {
   const csrfToken = document.cookie
     ? document.cookie
@@ -61,5 +63,11 @@ export const getCsrfToken = async (): Promise<string> => {
     return csrfToken
   }
 
-  return await fetchCsrfToken()
+  if (!csrfTokenPromise) {
+    csrfTokenPromise = fetchCsrfToken().finally(() => {
+      csrfTokenPromise = null
+    })
+  }
+
+  return csrfTokenPromise
 }

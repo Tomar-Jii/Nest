@@ -1,3 +1,4 @@
+import { fetchCsrfToken } from 'server/fetchCsrfToken'
 import { getCsrfToken } from 'utils/utility'
 
 jest.mock('server/fetchCsrfToken', () => ({
@@ -47,5 +48,49 @@ describe('utility tests', () => {
     document.cookie = 'csrftoken; otherid=xyz789'
     const result = await getCsrfToken()
     expect(result).toBe('abc123')
+  })
+
+  test('deduplicates concurrent fetchCsrfToken calls', async () => {
+    const mockedFetch = fetchCsrfToken as jest.MockedFunction<typeof fetchCsrfToken>
+    let resolveToken!: (value: string) => void
+    mockedFetch.mockImplementationOnce(
+      () => new Promise<string>((resolve) => { resolveToken = resolve })
+    )
+
+    const p1 = getCsrfToken()
+    const p2 = getCsrfToken()
+    resolveToken('shared-token')
+
+    const [t1, t2] = await Promise.all([p1, p2])
+    expect(t1).toBe('shared-token')
+    expect(t2).toBe('shared-token')
+    expect(mockedFetch).toHaveBeenCalledTimes(1)
+  })
+
+  test('resets in-flight cache after fetchCsrfToken resolves', async () => {
+    const mockedFetch = fetchCsrfToken as jest.MockedFunction<typeof fetchCsrfToken>
+    mockedFetch
+      .mockResolvedValueOnce('token-1')
+      .mockResolvedValueOnce('token-2')
+
+    const t1 = await getCsrfToken()
+    const t2 = await getCsrfToken()
+
+    expect(t1).toBe('token-1')
+    expect(t2).toBe('token-2')
+    expect(mockedFetch).toHaveBeenCalledTimes(2)
+  })
+
+  test('resets in-flight cache after fetchCsrfToken rejects', async () => {
+    const mockedFetch = fetchCsrfToken as jest.MockedFunction<typeof fetchCsrfToken>
+    mockedFetch
+      .mockRejectedValueOnce(new Error('network error'))
+      .mockResolvedValueOnce('recovered-token')
+
+    await expect(getCsrfToken()).rejects.toThrow('network error')
+    const recovered = await getCsrfToken()
+
+    expect(recovered).toBe('recovered-token')
+    expect(mockedFetch).toHaveBeenCalledTimes(2)
   })
 })

@@ -80,13 +80,25 @@ export default function Home() {
         currentPage: 1,
         hitsPerPage: 1000,
       }
-      const data: AlgoliaResponse<Chapter> = await fetchAlgoliaData(
-        searchParams.indexName,
-        searchParams.query,
-        searchParams.currentPage,
-        searchParams.hitsPerPage
-      )
-      setGeoLocData(data.hits)
+      try {
+        const data: AlgoliaResponse<Chapter> = await fetchAlgoliaData(
+          searchParams.indexName,
+          searchParams.query,
+          searchParams.currentPage,
+          searchParams.hitsPerPage
+        )
+        setGeoLocData(data.hits)
+      } catch {
+        addToast({
+          description: 'Unable to load chapter locations.',
+          title: 'Search Service Error',
+          timeout: 3000,
+          shouldShowTimeoutProgress: true,
+          color: 'danger',
+          variant: 'solid',
+        })
+        setGeoLocData([])
+      }
     }
     fetchData()
   }, [])
